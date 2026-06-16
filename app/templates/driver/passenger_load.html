@@ -1,0 +1,25 @@
+{% extends "shared/base.html" %}
+{% block title %}Passenger Load{% endblock %}
+{% block content %}
+<h4 class="fw-bold mt-4 mb-3"><i class="bi bi-bar-chart-fill text-warning"></i> Passenger Load Prediction
+  <span class="badge bg-warning text-dark ms-2">Premium Driver</span>
+</h4>
+<p class="text-muted mb-4">Real-time and predicted passenger demand along your routes — REQ-18</p>
+<div class="row g-3">
+  {% for d in demand_data %}
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <h6 class="fw-bold mb-2">{{ d.route }}</h6>
+        <div class="mb-2">
+          <span class="badge fs-6 {% if d.demand == 'High' %}bg-danger{% elif d.demand == 'Moderate' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+            {{ d.demand }} Demand
+          </span>
+        </div>
+        <p class="small text-muted mb-0"><i class="bi bi-clock"></i> Peak: {{ d.peak_time }}</p>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

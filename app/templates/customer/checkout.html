@@ -1,0 +1,54 @@
+{% extends "shared/base.html" %}
+{% block title %}Checkout{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-4">
+  <div class="col-md-6">
+    <h4 class="fw-bold mb-4"><i class="bi bi-credit-card-fill text-primary"></i> Complete Payment</h4>
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-header bg-light border-0"><strong>Fare Breakdown</strong> — {{ booking.reference }}</div>
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-2"><span class="text-muted">Base Fare</span><span>JMD {{ '{:,.2f}'.format(fare_data.base_fare) }}</span></div>
+        <div class="d-flex justify-content-between mb-2"><span class="text-muted">Service Fee</span><span>JMD {{ '{:,.2f}'.format(fare_data.service_fee) }}</span></div>
+        {% if fare_data.multiplier > 1 %}
+        <div class="d-flex justify-content-between mb-2 text-warning">
+          <span><i class="bi bi-exclamation-triangle"></i> Dynamic Pricing (×{{ fare_data.multiplier }})</span>
+        </div>
+        {% endif %}
+        <hr>
+        <div class="d-flex justify-content-between fw-bold fs-5">
+          <span>Total</span><span class="text-primary">JMD {{ '{:,.2f}'.format(fare_data.total_amount) }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('payments.checkout', booking_id=booking.id) }}">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Payment Method</label>
+            <div class="row g-2">
+              {% for method, label, icon in [('cash','Cash','cash-coin'),('card','Card (Stripe)','credit-card-fill'),('loyalty_points','Loyalty Points','gift-fill')] %}
+              <div class="col-4">
+                <input type="radio" class="btn-check" name="payment_method" id="pm_{{ method }}" value="{{ method }}" {% if loop.first %}checked{% endif %}>
+                <label class="btn btn-outline-secondary w-100" for="pm_{{ method }}">
+                  <i class="bi bi-{{ icon }} d-block fs-4 mb-1"></i>{{ label }}
+                </label>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          {% if loyalty_points > 0 %}
+          <div class="mb-3" id="loyaltySection">
+            <label class="form-label fw-semibold">Use Loyalty Points (Balance: {{ loyalty_points }})</label>
+            <input type="number" name="loyalty_points" class="form-control" min="0" max="{{ loyalty_points }}" value="0">
+            <div class="form-text">1 point = JMD 1.00</div>
+          </div>
+          {% endif %}
+          <button type="submit" class="btn btn-primary w-100 py-2 fw-bold">
+            <i class="bi bi-lock-fill"></i> Pay JMD {{ '{:,.2f}'.format(fare_data.total_amount) }}
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

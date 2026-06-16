@@ -1,0 +1,123 @@
+{% extends "shared/base.html" %}
+{% block title %}Plan My Trip{% endblock %}
+{% block content %}
+<div class="row mt-4">
+  <div class="col-lg-4">
+    <h4 class="fw-bold mb-3">
+      <i class="bi bi-map-fill text-warning"></i> Plan My Trip
+      {% if current_user.is_premium %}
+      <span class="badge bg-warning text-dark ms-2 fs-6">Premium</span>
+      {% endif %}
+    </h4>
+    {% if not current_user.is_premium %}
+    <div class="alert alert-info small mb-3">
+      <i class="bi bi-star-fill"></i> <a href="{{ url_for('auth.upgrade_to_premium') }}" class="alert-link">Upgrade to Premium</a> for multi-leg routing, lowest fare analysis, and A* pathfinding.
+    </div>
+    {% endif %}
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body">
+        <div class="mb-3">
+          <label class="form-label fw-semibold"><i class="bi bi-geo-alt-fill text-success"></i> Origin</label>
+          <input type="text" id="originAddr" class="form-control" placeholder="Where from?" value="Half Way Tree, Kingston">
+          <input type="hidden" id="originLat" value="17.9714">
+          <input type="hidden" id="originLng" value="-76.7936">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold"><i class="bi bi-geo-fill text-danger"></i> Destination</label>
+          <input type="text" id="destAddr" class="form-control" placeholder="Where to?" value="Spanish Town, St. Catherine">
+          <input type="hidden" id="destLat" value="17.9910">
+          <input type="hidden" id="destLng" value="-76.9570">
+        </div>
+        <button onclick="planTrip()" class="btn btn-primary w-100 fw-bold">
+          <i class="bi bi-search"></i> Find Routes
+        </button>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div id="routeResults" class="d-none">
+      <div class="small text-muted mb-2" id="multiLegBadge"></div>
+      <div id="routeCards"></div>
+    </div>
+  </div>
+
+  <div class="col-lg-8 mt-3 mt-lg-0">
+    <div id="planMap" style="height:560px; border-radius:12px;" class="shadow-sm"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const map = L.map('planMap').setView([17.9714, -76.7936], 11);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'© OSM'}).addTo(map);
+
+let routeLines = [];
+
+function clearLines() {
+  routeLines.forEach(l => l.remove());
+  routeLines = [];
+}
+
+function drawRoute(waypoints, color) {
+  const lls = waypoints.map(w => [w.lat, w.lng]);
+  const line = L.polyline(lls, {color, weight: 4, opacity: 0.7}).addTo(map);
+  routeLines.push(line);
+  waypoints.forEach(w => {
+    if (w.id !== 'origin' && w.id !== 'dest') {
+      L.circleMarker([w.lat, w.lng], {radius: 6, color: '#6c757d', fillColor: '#fff', fillOpacity: 1, weight: 2}).addTo(map)
+        .bindPopup(`<strong>${w.name}</strong>`);
+    }
+  });
+}
+
+function planTrip() {
+  const body = {
+    origin_lat: parseFloat(document.getElementById('originLat').value),
+    origin_lng: parseFloat(document.getElementById('originLng').value),
+    dest_lat: parseFloat(document.getElementById('destLat').value),
+    dest_lng: parseFloat(document.getElementById('destLng').value),
+  };
+
+  fetch('/routing/api/plan', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)
+  })
+  .then(r => r.json())
+  .then(data => {
+    clearLines();
+    document.getElementById('routeResults').classList.remove('d-none');
+    document.getElementById('multiLegBadge').innerHTML = data.is_multi_leg
+      ? `<span class="badge bg-warning text-dark"><i class="bi bi-arrows-angle-expand"></i> Multi-leg trip detected (${data.legs} legs)</span>`
+      : `<span class="badge bg-success"><i class="bi bi-arrow-right"></i> Direct route available</span>`;
+
+    const colors = {shortest_distance: '#0d6efd', lowest_fare: '#198754', fastest: '#ffc107'};
+    const labels = {shortest_distance: 'Shortest Distance', lowest_fare: 'Lowest Fare', fastest: 'Fastest (A*)'};
+    let cards = '';
+    for (const [key, route] of Object.entries(data.routes)) {
+      drawRoute(route.waypoints, colors[key] || '#6c757d');
+      cards += `<div class="card border-0 shadow-sm mb-2" style="border-left:4px solid ${colors[key]}!important">
+        <div class="card-body py-2 px-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <strong class="small">${labels[key] || key}</strong>
+            <span class="badge" style="background:${colors[key]}">${route.algorithm.toUpperCase()}</span>
+          </div>
+          <div class="small text-muted mt-1">
+            📍 ${route.total_distance_km} km &nbsp;•&nbsp;
+            ⏱ ${route.total_duration_min.toFixed(0)} min &nbsp;•&nbsp;
+            💰 JMD ${route.total_fare_jmd.toLocaleString()}
+          </div>
+          ${route.is_multi_leg ? `<div class="small text-warning mt-1"><i class="bi bi-signpost-split"></i> ${route.legs} legs</div>` : ''}
+        </div>
+      </div>`;
+    }
+    document.getElementById('routeCards').innerHTML = cards;
+
+    // Fit map bounds
+    const allPts = Object.values(data.routes).flatMap(r => r.waypoints.map(w => [w.lat, w.lng]));
+    if (allPts.length > 0) map.fitBounds(allPts, {padding: [30, 30]});
+  })
+  .catch(e => alert('Could not plan route: ' + e.message));
+}
+</script>
+{% endblock %}

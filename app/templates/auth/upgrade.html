@@ -1,0 +1,27 @@
+{% extends "shared/base.html" %}
+{% block title %}Upgrade to Premium{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-4">
+  <div class="col-md-6 col-lg-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-5 text-center">
+        <i class="bi bi-star-fill display-4 text-warning mb-3 d-block"></i>
+        <h3 class="fw-bold">Go Premium</h3>
+        <p class="text-muted mb-4">Unlock advanced features for <strong>JMD {{ '{:,.0f}'.format(fee) }}/month</strong></p>
+        <ul class="list-group list-group-flush text-start mb-4">
+          {% for f in ['Multi-leg trip planning (BFS + Dijkstra + A*)','Lowest fare & fastest route analysis','Priority driver matching','See passenger ratings before accepting','Real-time passenger load prediction (drivers)','Advanced booking analytics'] %}
+          <li class="list-group-item border-0 py-1"><i class="bi bi-check-circle-fill text-success me-2"></i>{{ f }}</li>
+          {% endfor %}
+        </ul>
+        <form method="POST" action="{{ url_for('auth.upgrade_to_premium') }}">
+          <input type="hidden" name="stripe_token" value="tok_visa_mock">
+          <button type="submit" class="btn btn-warning fw-bold w-100 py-2">
+            <i class="bi bi-lightning-fill"></i> Upgrade Now — JMD {{ '{:,.0f}'.format(fee) }}/mo
+          </button>
+        </form>
+        <p class="small text-muted mt-3">Sandbox mode — no real charges. Cancel anytime.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

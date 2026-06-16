@@ -1,0 +1,98 @@
+{% extends "shared/base.html" %}
+{% block title %}Book Delivery{% endblock %}
+{% block content %}
+<div class="row mt-4">
+  <div class="col-lg-5">
+    <h4 class="fw-bold mb-4"><i class="bi bi-box-seam-fill text-success"></i> Book a Delivery</h4>
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+        <form method="POST" action="{{ url_for('delivery.new_delivery') }}">
+          <input type="hidden" name="pickup_lat" id="pickup_lat" value="17.9714">
+          <input type="hidden" name="pickup_lng" id="pickup_lng" value="-76.7936">
+          <input type="hidden" name="dropoff_lat" id="dropoff_lat" value="18.0179">
+          <input type="hidden" name="dropoff_lng" id="dropoff_lng" value="-76.8099">
+          <input type="hidden" name="is_advance" id="is_advance" value="false">
+
+          <h6 class="fw-bold text-muted text-uppercase small mb-3">Pickup &amp; Drop-off</h6>
+          <div class="mb-3">
+            <label class="form-label fw-semibold"><i class="bi bi-geo-alt-fill text-success"></i> Pickup Address</label>
+            <input type="text" name="pickup_address" id="pickup_address" class="form-control" required placeholder="Where to collect from?" value="Half Way Tree, Kingston">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold"><i class="bi bi-geo-fill text-danger"></i> Drop-off Address</label>
+            <input type="text" name="dropoff_address" id="dropoff_address" class="form-control" required placeholder="Where to deliver?" value="Portmore, St. Catherine">
+          </div>
+
+          <hr>
+          <h6 class="fw-bold text-muted text-uppercase small mb-3">Package Details</h6>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Item Description *</label>
+            <input type="text" name="item_description" class="form-control" required placeholder="e.g. Documents, Clothing, Electronics">
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold">Weight (kg)</label>
+              <input type="number" name="item_weight_kg" class="form-control" min="0.1" step="0.1" placeholder="0.5">
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">Quantity</label>
+              <input type="number" name="item_quantity" class="form-control" min="1" value="1">
+            </div>
+          </div>
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" name="item_fragile" id="fragile">
+            <label class="form-check-label" for="fragile">⚠️ Fragile item — handle with care</label>
+          </div>
+
+          <hr>
+          <h6 class="fw-bold text-muted text-uppercase small mb-3">Recipient</h6>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Recipient Name *</label>
+            <input type="text" name="recipient_name" class="form-control" required placeholder="Full name">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Recipient Phone *</label>
+            <input type="tel" name="recipient_phone" class="form-control" required placeholder="+1 (876) 555-0100">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Special Instructions</label>
+            <textarea name="delivery_instructions" class="form-control" rows="3" placeholder="e.g. Leave at gate, call on arrival…"></textarea>
+          </div>
+
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" id="adv_toggle" onchange="this.parentElement.nextElementSibling.classList.toggle('d-none');document.getElementById('is_advance').value=this.checked?'true':'false'">
+            <label class="form-check-label fw-semibold">Schedule for Later</label>
+          </div>
+          <div class="mb-3 d-none">
+            <input type="datetime-local" name="scheduled_at" class="form-control">
+          </div>
+
+          <button type="submit" class="btn btn-success w-100 py-2 fw-bold">
+            <i class="bi bi-check-circle"></i> Confirm Delivery
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7 mt-4 mt-lg-0">
+    <div id="deliveryMap" style="height:520px;border-radius:12px;" class="shadow-sm"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const map = L.map('deliveryMap').setView([17.9714, -76.7936], 11);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'© OSM'}).addTo(map);
+const pkIcon = L.divIcon({className:'', html:'<div class="ql-map-pin pickup">📦 Pickup</div>'});
+const dkIcon = L.divIcon({className:'', html:'<div class="ql-map-pin dropoff">🏠 Deliver</div>'});
+const pm = L.marker([17.9714,-76.7936],{icon:pkIcon,draggable:true}).addTo(map);
+const dm = L.marker([18.0179,-76.8099],{icon:dkIcon,draggable:true}).addTo(map);
+[pm,dm].forEach(m=>m.on('dragend',()=>{
+  const pl=pm.getLatLng(),dl=dm.getLatLng();
+  document.getElementById('pickup_lat').value=pl.lat;
+  document.getElementById('pickup_lng').value=pl.lng;
+  document.getElementById('dropoff_lat').value=dl.lat;
+  document.getElementById('dropoff_lng').value=dl.lng;
+}));
+</script>
+{% endblock %}

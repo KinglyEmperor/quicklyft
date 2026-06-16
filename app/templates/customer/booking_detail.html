@@ -1,0 +1,191 @@
+{% extends "shared/base.html" %}
+{% block title %}Booking {{ booking.reference }}{% endblock %}
+{% block content %}
+<div class="row mt-4">
+  <div class="col-lg-8">
+    <!-- Header -->
+    <div class="d-flex align-items-center gap-3 mb-4">
+      <a href="{{ url_for('bookings.history') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i></a>
+      <div>
+        <h4 class="fw-bold mb-0">Booking <code>{{ booking.reference }}</code></h4>
+        <span class="badge bg-{{ {'pending':'secondary','driver_assigned':'info','active':'success','completed':'primary','cancelled':'danger'}.get(booking.status,'secondary') }} ms-1">
+          {{ booking.status.replace('_',' ').title() }}
+        </span>
+        {% if booking.booking_type == 'ride' %}
+        <span class="badge bg-primary-subtle text-primary">Ride — {{ booking.ride_type.upper() if booking.ride_type else '' }}</span>
+        {% else %}
+        <span class="badge bg-success-subtle text-success">Delivery</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Route card -->
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body">
+        <h6 class="fw-bold text-muted mb-3 text-uppercase small">Route</h6>
+        <div class="d-flex gap-3 align-items-start">
+          <div class="d-flex flex-column align-items-center" style="padding-top:4px;">
+            <div class="status-dot available" style="width:12px;height:12px;"></div>
+            <div style="width:2px;height:40px;background:#dee2e6;margin:4px 0;"></div>
+            <div class="status-dot" style="width:12px;height:12px;background:#dc3545;"></div>
+          </div>
+          <div class="flex-grow-1">
+            <div class="mb-3">
+              <div class="small text-muted">PICKUP</div>
+              <div class="fw-semibold">{{ booking.pickup_address }}</div>
+              <div class="small text-muted">{{ booking.pickup_lat }}, {{ booking.pickup_lng }}</div>
+            </div>
+            <div>
+              <div class="small text-muted">DROP-OFF</div>
+              <div class="fw-semibold">{{ booking.dropoff_address }}</div>
+              <div class="small text-muted">{{ booking.dropoff_lat }}, {{ booking.dropoff_lng }}</div>
+            </div>
+          </div>
+          {% if booking.route %}
+          <div class="text-end">
+            <div class="small text-muted">Distance</div>
+            <div class="fw-bold">{{ booking.route.distance_km }} km</div>
+            <div class="small text-muted mt-1">Est. Duration</div>
+            <div class="fw-semibold">{{ booking.route.duration_minutes|int }} min</div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Driver & Vehicle -->
+    {% if booking.driver %}
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="avatar-circle" style="width:48px;height:48px;font-size:16px;">
+          {{ booking.driver.first_name[0] }}{{ booking.driver.last_name[0] }}
+        </div>
+        <div class="flex-grow-1">
+          <div class="fw-bold">{{ booking.driver.full_name }}</div>
+          <div class="small text-muted"><i class="bi bi-star-fill text-warning"></i> {{ booking.driver.average_rating }} rating</div>
+          {% if booking.vehicle %}
+          <div class="small text-muted"><i class="bi bi-car-front"></i> {{ booking.vehicle.make }} {{ booking.vehicle.model }} — {{ booking.vehicle.license_plate }}</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Delivery details -->
+    {% if booking.delivery %}
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-header bg-light border-0"><i class="bi bi-box-seam"></i> <strong>Delivery Details</strong></div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Item</dt><dd class="col-sm-8">{{ booking.delivery.item_description }}</dd>
+          <dt class="col-sm-4">Recipient</dt><dd class="col-sm-8">{{ booking.delivery.recipient_name }}</dd>
+          <dt class="col-sm-4">Phone</dt><dd class="col-sm-8">{{ booking.delivery.recipient_phone }}</dd>
+          {% if booking.delivery.delivery_instructions %}
+          <dt class="col-sm-4">Instructions</dt><dd class="col-sm-8">{{ booking.delivery.delivery_instructions }}</dd>
+          {% endif %}
+          <dt class="col-sm-4">Status</dt>
+          <dd class="col-sm-8">
+            {% if booking.delivery.is_delivered %}
+            <span class="badge bg-success"><i class="bi bi-check-circle"></i> Delivered</span>
+            — {{ booking.delivery.delivered_at.strftime('%d %b %Y %H:%M') if booking.delivery.delivered_at }}
+            {% else %}
+            <span class="badge bg-warning text-dark">Pending</span>
+            {% endif %}
+          </dd>
+        </dl>
+        {% if booking.delivery.is_delivered %}
+        <a href="{{ url_for('delivery.delivery_proof', booking_id=booking.id) }}" class="btn btn-outline-success btn-sm mt-2">
+          <i class="bi bi-image"></i> View Proof of Delivery
+        </a>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Payment -->
+    {% if booking.payment %}
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-header bg-light border-0"><i class="bi bi-credit-card"></i> <strong>Payment</strong></div>
+      <div class="card-body">
+        <div class="row g-2 small">
+          <div class="col-6 text-muted">Base Fare</div><div class="col-6">JMD {{ '{:,.2f}'.format(booking.payment.base_fare) }}</div>
+          <div class="col-6 text-muted">Service Fee</div><div class="col-6">JMD {{ '{:,.2f}'.format(booking.payment.service_fee) }}</div>
+          {% if booking.payment.discount > 0 %}
+          <div class="col-6 text-muted">Discount</div><div class="col-6 text-success">–JMD {{ '{:,.2f}'.format(booking.payment.discount) }}</div>
+          {% endif %}
+          <div class="col-6 fw-bold">Total</div><div class="col-6 fw-bold text-primary">JMD {{ '{:,.2f}'.format(booking.payment.total_amount) }}</div>
+          <div class="col-6 text-muted">Method</div><div class="col-6">{{ booking.payment.method.replace('_',' ').title() }}</div>
+          <div class="col-6 text-muted">Status</div>
+          <div class="col-6">
+            <span class="badge bg-{{ 'success' if booking.payment.status == 'completed' else 'warning text-dark' }}">
+              {{ booking.payment.status.title() }}
+            </span>
+          </div>
+        </div>
+        <a href="{{ url_for('payments.receipt', payment_id=booking.payment.id) }}" class="btn btn-outline-primary btn-sm mt-2">
+          <i class="bi bi-receipt"></i> View Receipt
+        </a>
+      </div>
+    </div>
+    {% elif not booking.is_paid and booking.status not in ('cancelled',) %}
+    <a href="{{ url_for('payments.checkout', booking_id=booking.id) }}" class="btn btn-warning fw-bold mb-3">
+      <i class="bi bi-credit-card"></i> Pay Now
+    </a>
+    {% endif %}
+  </div>
+
+  <!-- Sidebar actions -->
+  <div class="col-lg-4 mt-3 mt-lg-0">
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body d-grid gap-2">
+        {% if booking.status == 'active' %}
+        <a href="{{ url_for('tracking.live_map', booking_id=booking.id) }}" class="btn btn-success">
+          <i class="bi bi-map"></i> Track Live
+        </a>
+        {% if current_user.role == 'customer' %}
+        <form method="POST" action="{{ url_for('bookings.find_me', booking_id=booking.id) }}">
+          <button type="submit" class="btn btn-danger w-100"><i class="bi bi-exclamation-octagon"></i> Emergency — Find Me</button>
+        </form>
+        {% endif %}
+        {% endif %}
+        {% if booking.status == 'completed' %}
+        <a href="{{ url_for('reviews.submit_review', booking_id=booking.id) }}" class="btn btn-outline-primary">
+          <i class="bi bi-star"></i> Leave Review
+        </a>
+        {% endif %}
+        {% if booking.status in ('pending', 'driver_assigned') %}
+        <form method="POST" action="{{ url_for('bookings.cancel', booking_id=booking.id) }}">
+          <input type="hidden" name="reason" value="Cancelled by user">
+          <button type="submit" class="btn btn-outline-danger w-100" data-confirm="Cancel this booking?">
+            <i class="bi bi-x-circle"></i> Cancel Booking
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <h6 class="fw-bold mb-3 small text-uppercase text-muted">Timeline</h6>
+        <div class="d-flex flex-column gap-2 small">
+          <div><i class="bi bi-circle-fill text-secondary"></i> Created — {{ booking.created_at.strftime('%d %b %H:%M') }}</div>
+          {% if booking.started_at %}
+          <div><i class="bi bi-circle-fill text-success"></i> Started — {{ booking.started_at.strftime('%d %b %H:%M') }}</div>
+          {% endif %}
+          {% if booking.completed_at %}
+          <div><i class="bi bi-circle-fill text-primary"></i> Completed — {{ booking.completed_at.strftime('%d %b %H:%M') }}</div>
+          {% endif %}
+          {% if booking.cancelled_at %}
+          <div><i class="bi bi-circle-fill text-danger"></i> Cancelled — {{ booking.cancelled_at.strftime('%d %b %H:%M') }}</div>
+          {% if booking.cancellation_reason %}<div class="ms-3 text-muted">{{ booking.cancellation_reason }}</div>{% endif %}
+          {% endif %}
+          {% if booking.find_me_active %}
+          <div><i class="bi bi-exclamation-octagon-fill text-danger"></i> Find Me activated — {{ booking.find_me_activated_at.strftime('%d %b %H:%M') if booking.find_me_activated_at }}</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

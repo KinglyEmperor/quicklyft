@@ -1,0 +1,150 @@
+{% extends "shared/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="row mt-4 mb-3 align-items-center">
+  <div class="col">
+    <h4 class="fw-bold mb-0">
+      Good day, {{ current_user.first_name }}!
+      {% if current_user.is_premium %}<span class="badge bg-warning text-dark ms-2">Premium</span>{% endif %}
+    </h4>
+    <p class="text-muted small">Where are you headed today?</p>
+  </div>
+  <div class="col-auto d-flex gap-2">
+    <a href="{{ url_for('bookings.new_booking') }}" class="btn btn-primary"><i class="bi bi-car-front"></i> Book Ride</a>
+    <a href="{{ url_for('delivery.new_delivery') }}" class="btn btn-outline-primary"><i class="bi bi-box-seam"></i> Send Package</a>
+  </div>
+</div>
+
+<!-- Quick stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm text-center py-3">
+      <i class="bi bi-star-fill text-warning fs-3"></i>
+      <div class="fw-bold fs-5 mt-1">{{ current_user.average_rating }}</div>
+      <div class="small text-muted">Your Rating</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm text-center py-3">
+      <i class="bi bi-gift-fill text-success fs-3"></i>
+      <div class="fw-bold fs-5 mt-1">{{ current_user.loyalty_points }}</div>
+      <div class="small text-muted">Loyalty Points</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm text-center py-3">
+      <i class="bi bi-calendar-check-fill text-primary fs-3"></i>
+      <div class="fw-bold fs-5 mt-1">{{ recent_bookings | length }}</div>
+      <div class="small text-muted">Recent Bookings</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm text-center py-3">
+      <i class="bi bi-shield-fill-check text-danger fs-3"></i>
+      <div class="fw-bold fs-5 mt-1">{{ 'Active' if active_booking else 'None' }}</div>
+      <div class="small text-muted">Active Trip</div>
+    </div>
+  </div>
+</div>
+
+<!-- Active Trip Alert -->
+{% if active_booking %}
+<div class="alert alert-success d-flex align-items-center gap-3 mb-4">
+  <i class="bi bi-geo-alt-fill fs-3"></i>
+  <div class="flex-grow-1">
+    <strong>Trip in Progress</strong> — {{ active_booking.reference }}<br>
+    <small>{{ active_booking.pickup_address }} → {{ active_booking.dropoff_address }}</small>
+  </div>
+  <a href="{{ url_for('tracking.live_map', booking_id=active_booking.id) }}" class="btn btn-success btn-sm">
+    <i class="bi bi-map"></i> Track
+  </a>
+  <form method="POST" action="{{ url_for('bookings.find_me', booking_id=active_booking.id) }}" class="m-0">
+    <button type="submit" class="btn btn-danger btn-sm"><i class="bi bi-exclamation-triangle-fill"></i> Find Me</button>
+  </form>
+</div>
+{% endif %}
+
+<!-- Quick links -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('routing.find_terminals') }}" class="card border-0 shadow-sm text-decoration-none h-100">
+      <div class="card-body text-center py-4">
+        <i class="bi bi-geo-alt display-5 text-primary"></i>
+        <p class="mt-2 mb-0 fw-semibold small">Find Terminal</p>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('routing.plan_trip') }}" class="card border-0 shadow-sm text-decoration-none h-100">
+      <div class="card-body text-center py-4">
+        <i class="bi bi-map display-5 text-warning"></i>
+        <p class="mt-2 mb-0 fw-semibold small">Plan My Trip</p>
+        {% if current_user.is_premium %}<span class="badge bg-warning text-dark">Premium</span>{% endif %}
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('bookings.history') }}" class="card border-0 shadow-sm text-decoration-none h-100">
+      <div class="card-body text-center py-4">
+        <i class="bi bi-clock-history display-5 text-secondary"></i>
+        <p class="mt-2 mb-0 fw-semibold small">Booking History</p>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('delivery.list_deliveries') }}" class="card border-0 shadow-sm text-decoration-none h-100">
+      <div class="card-body text-center py-4">
+        <i class="bi bi-truck display-5 text-success"></i>
+        <p class="mt-2 mb-0 fw-semibold small">My Deliveries</p>
+      </div>
+    </a>
+  </div>
+</div>
+
+<!-- Recent bookings -->
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white border-0 pt-3 pb-0 d-flex justify-content-between align-items-center">
+    <h6 class="fw-bold mb-0"><i class="bi bi-clock-history"></i> Recent Bookings</h6>
+    <a href="{{ url_for('bookings.history') }}" class="btn btn-outline-secondary btn-sm">View All</a>
+  </div>
+  <div class="card-body p-0">
+    {% if recent_bookings %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Ref</th><th>Type</th><th>Route</th><th>Status</th><th>Date</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in recent_bookings %}
+          <tr>
+            <td><code class="small">{{ b.reference }}</code></td>
+            <td>
+              {% if b.booking_type == 'ride' %}
+              <span class="badge bg-primary-subtle text-primary"><i class="bi bi-car-front"></i> Ride</span>
+              {% else %}
+              <span class="badge bg-success-subtle text-success"><i class="bi bi-box-seam"></i> Delivery</span>
+              {% endif %}
+            </td>
+            <td class="small text-muted">{{ b.pickup_address[:25] }}... → {{ b.dropoff_address[:20] }}...</td>
+            <td>
+              {% set sc = {'pending': 'secondary', 'driver_assigned': 'info', 'active': 'success', 'completed': 'primary', 'cancelled': 'danger'} %}
+              <span class="badge bg-{{ sc.get(b.status, 'secondary') }}">{{ b.status.replace('_', ' ').title() }}</span>
+            </td>
+            <td class="small">{{ b.created_at.strftime('%d %b') }}</td>
+            <td><a href="{{ url_for('bookings.detail', booking_id=b.id) }}" class="btn btn-sm btn-outline-secondary">View</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-calendar-x fs-1 d-block mb-2"></i>
+      No bookings yet. <a href="{{ url_for('bookings.new_booking') }}">Book your first ride!</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

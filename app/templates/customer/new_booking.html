@@ -1,0 +1,145 @@
+{% extends "shared/base.html" %}
+{% block title %}Book a Ride{% endblock %}
+{% block content %}
+<div class="row mt-4">
+  <div class="col-lg-5">
+    <h4 class="fw-bold mb-4"><i class="bi bi-car-front-fill text-primary"></i> Book a Ride</h4>
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+        <form id="bookingForm" method="POST" action="{{ url_for('bookings.new_booking') }}">
+          <!-- Hidden GPS fields -->
+          <input type="hidden" name="pickup_lat" id="pickup_lat" value="17.9714">
+          <input type="hidden" name="pickup_lng" id="pickup_lng" value="-76.7936">
+          <input type="hidden" name="dropoff_lat" id="dropoff_lat" value="18.0179">
+          <input type="hidden" name="dropoff_lng" id="dropoff_lng" value="-76.8099">
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold"><i class="bi bi-geo-alt-fill text-success"></i> Pickup Location</label>
+            <input type="text" name="pickup_address" id="pickup_address" class="form-control"
+                   placeholder="Enter pickup address" required value="Half Way Tree, Kingston">
+            <button type="button" class="btn btn-sm btn-outline-secondary mt-1" onclick="useMyLocation()">
+              <i class="bi bi-crosshair"></i> Use My Location
+            </button>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold"><i class="bi bi-geo-fill text-danger"></i> Drop-off Location</label>
+            <input type="text" name="dropoff_address" id="dropoff_address" class="form-control"
+                   placeholder="Enter destination" required value="New Kingston, Kingston">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Vehicle Type</label>
+            <div class="row g-2">
+              {% for ride_type, label, price in [('uberx','UberX','~JMD 600'), ('uberxl','UberXL','~JMD 900'), ('uberblack','UberBlack','~JMD 1,200'), ('comfort','Comfort','~JMD 1,000')] %}
+              <div class="col-6">
+                <input type="radio" class="btn-check" name="ride_type" id="rt_{{ ride_type }}" value="{{ ride_type }}" {% if loop.first %}checked{% endif %}>
+                <label class="btn btn-outline-primary w-100 text-start" for="rt_{{ ride_type }}">
+                  <i class="bi bi-car-front-fill"></i> {{ label }}<br><small class="text-muted">{{ price }}</small>
+                </label>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Payment Timing</label>
+            <select name="payment_timing" class="form-select">
+              <option value="before">Pay Before Ride</option>
+              <option value="after">Pay After Ride</option>
+            </select>
+          </div>
+
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" id="advance_toggle" onchange="toggleAdvance()">
+            <label class="form-check-label fw-semibold" for="advance_toggle">Schedule for Later</label>
+          </div>
+          <div id="advance_fields" class="mb-3 d-none">
+            <input type="hidden" name="is_advance" id="is_advance" value="false">
+            <label class="form-label fw-semibold">Date &amp; Time</label>
+            <input type="datetime-local" name="scheduled_at" id="scheduled_at" class="form-control">
+          </div>
+
+          <!-- Fare estimate -->
+          <div class="alert alert-light border d-flex align-items-center gap-2 mb-3" id="fareEstimate">
+            <i class="bi bi-calculator text-primary fs-5"></i>
+            <div>
+              <div class="small text-muted">Estimated Fare</div>
+              <div class="fw-bold" id="fareAmount">Calculating…</div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 py-2 fw-bold">
+            <i class="bi bi-check-circle"></i> Confirm Booking
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Map -->
+  <div class="col-lg-7 mt-4 mt-lg-0">
+    <div id="bookingMap" style="height:520px; border-radius:12px;" class="shadow-sm"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let pickupMarker, dropoffMarker;
+const map = L.map('bookingMap').setView([17.9714, -76.7936], 12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap contributors'
+}).addTo(map);
+
+const pickupIcon = L.divIcon({className:'', html:'<div style="background:#198754;color:#fff;padding:4px 8px;border-radius:20px;font-size:12px;font-weight:bold;white-space:nowrap">📍 Pickup</div>'});
+const dropoffIcon = L.divIcon({className:'', html:'<div style="background:#dc3545;color:#fff;padding:4px 8px;border-radius:20px;font-size:12px;font-weight:bold;white-space:nowrap">🏁 Drop-off</div>'});
+
+pickupMarker = L.marker([17.9714, -76.7936], {icon: pickupIcon, draggable: true}).addTo(map);
+dropoffMarker = L.marker([18.0179, -76.8099], {icon: dropoffIcon, draggable: true}).addTo(map);
+
+[pickupMarker, dropoffMarker].forEach(m => m.on('dragend', updateFare));
+
+function useMyLocation() {
+  navigator.geolocation.getCurrentPosition(pos => {
+    const {latitude: lat, longitude: lng} = pos.coords;
+    pickupMarker.setLatLng([lat, lng]);
+    document.getElementById('pickup_lat').value = lat;
+    document.getElementById('pickup_lng').value = lng;
+    document.getElementById('pickup_address').value = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+    map.setView([lat, lng], 14);
+    updateFare();
+  });
+}
+
+function haversine(lat1, lng1, lat2, lng2) {
+  const R = 6371, toRad = d => d * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+const BASE_FARES = {uberx: 400, uberxl: 600, uberblack: 900, comfort: 700};
+
+function updateFare() {
+  const pl = pickupMarker.getLatLng(), dl = dropoffMarker.getLatLng();
+  document.getElementById('pickup_lat').value = pl.lat;
+  document.getElementById('pickup_lng').value = pl.lng;
+  document.getElementById('dropoff_lat').value = dl.lat;
+  document.getElementById('dropoff_lng').value = dl.lng;
+  const dist = haversine(pl.lat, pl.lng, dl.lat, dl.lng);
+  const rideType = document.querySelector('input[name="ride_type"]:checked')?.value || 'uberx';
+  const base = BASE_FARES[rideType] || 400;
+  const fare = base + dist * 120;
+  document.getElementById('fareAmount').textContent = `JMD ${fare.toFixed(2)} (${dist.toFixed(1)} km)`;
+}
+
+document.querySelectorAll('input[name="ride_type"]').forEach(r => r.addEventListener('change', updateFare));
+updateFare();
+
+function toggleAdvance() {
+  const checked = document.getElementById('advance_toggle').checked;
+  document.getElementById('advance_fields').classList.toggle('d-none', !checked);
+  document.getElementById('is_advance').value = checked ? 'true' : 'false';
+}
+</script>
+{% endblock %}

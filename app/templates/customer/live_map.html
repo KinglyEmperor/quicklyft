@@ -1,0 +1,82 @@
+{% extends "shared/base.html" %}
+{% block title %}Live Tracking — {{ booking.reference }}{% endblock %}
+{% block content %}
+<div class="row mt-3">
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body">
+        <h6 class="fw-bold mb-3"><i class="bi bi-geo-alt-fill text-success"></i> Live Trip</h6>
+        <p class="mb-1"><strong>Ref:</strong> <code>{{ booking.reference }}</code></p>
+        <p class="mb-1"><strong>From:</strong> {{ booking.pickup_address }}</p>
+        <p class="mb-1"><strong>To:</strong> {{ booking.dropoff_address }}</p>
+        <p class="mb-1"><strong>Driver:</strong> {{ booking.driver.full_name if booking.driver else 'Assigned' }}</p>
+        <p class="mb-0"><strong>Status:</strong>
+          <span class="badge bg-success">{{ booking.status.replace('_',' ').title() }}</span>
+        </p>
+      </div>
+    </div>
+    {% if current_user.role == 'customer' %}
+    <form method="POST" action="{{ url_for('bookings.find_me', booking_id=booking.id) }}">
+      <button type="submit" class="btn btn-danger w-100 py-2 fw-bold mb-3">
+        <i class="bi bi-exclamation-octagon-fill"></i> EMERGENCY — Find Me
+      </button>
+    </form>
+    {% endif %}
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <div id="vehicleStatus" class="text-center text-muted small">Waiting for GPS signal…</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8 mt-3 mt-lg-0">
+    <div id="liveMap" style="height:520px; border-radius:12px;" class="shadow-sm"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const map = L.map('liveMap').setView([{{ booking.pickup_lat }}, {{ booking.pickup_lng }}], 14);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'© OSM'}).addTo(map);
+
+const pickupIcon = L.divIcon({className:'', html:'<div class="ql-map-pin pickup">📍</div>'});
+const dropoffIcon = L.divIcon({className:'', html:'<div class="ql-map-pin dropoff">🏁</div>'});
+const driverIcon = L.divIcon({className:'', html:'<div class="ql-map-pin driver">🚗</div>'});
+
+L.marker([{{ booking.pickup_lat }}, {{ booking.pickup_lng }}], {icon: pickupIcon})
+  .addTo(map).bindPopup('Pickup: {{ booking.pickup_address }}');
+L.marker([{{ booking.dropoff_lat }}, {{ booking.dropoff_lng }}], {icon: dropoffIcon})
+  .addTo(map).bindPopup('Drop-off: {{ booking.dropoff_address }}');
+
+let driverMarker = null;
+
+const socket = io();
+socket.emit('join_booking_room', {booking_id: {{ booking.id }} });
+
+socket.on('vehicle_location', (data) => {
+  if (data.booking_id !== {{ booking.id }}) return;
+  const latLng = [data.lat, data.lng];
+  if (!driverMarker) {
+    driverMarker = L.marker(latLng, {icon: driverIcon}).addTo(map);
+  } else {
+    driverMarker.setLatLng(latLng);
+  }
+  document.getElementById('vehicleStatus').innerHTML =
+    `<i class="bi bi-geo-alt-fill text-success"></i> Driver at ${data.lat.toFixed(4)}, ${data.lng.toFixed(4)}`;
+});
+
+// Poll vehicle location every 5s as fallback
+{% if booking.vehicle_id %}
+setInterval(() => {
+  fetch('{{ url_for("tracking.vehicle_location", vehicle_id=booking.vehicle_id) }}')
+    .then(r => r.json())
+    .then(d => {
+      if (d.lat && d.lng) {
+        const ll = [d.lat, d.lng];
+        if (!driverMarker) driverMarker = L.marker(ll, {icon: driverIcon}).addTo(map);
+        else driverMarker.setLatLng(ll);
+      }
+    });
+}, 5000);
+{% endif %}
+</script>
+{% endblock %}

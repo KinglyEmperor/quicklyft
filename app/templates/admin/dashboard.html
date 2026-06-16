@@ -1,0 +1,115 @@
+{% extends "shared/base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mt-4 mb-4">
+  <div>
+    <h4 class="fw-bold mb-0">Admin Dashboard</h4>
+    <p class="text-muted small mb-0">QuickLyft System Overview</p>
+  </div>
+</div>
+
+<!-- Stats row -->
+<div class="row g-3 mb-4">
+  {% for icon, label, value, color in [
+    ('calendar-check-fill','Total Bookings', stats.total_bookings, 'primary'),
+    ('geo-alt-fill','Active Trips', stats.active_trips, 'success'),
+    ('people-fill','Customers', stats.total_customers, 'info'),
+    ('truck','Drivers', stats.total_drivers, 'warning'),
+    ('cash-stack','Revenue (JMD)', 'JMD {:,.0f}'.format(stats.total_revenue_jmd), 'success'),
+    ('chat-square-text','Pending Appeals', stats.pending_appeals, 'danger')
+  ] %}
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card border-0 shadow-sm text-center py-3 h-100">
+      <i class="bi bi-{{ icon }} text-{{ color }} fs-3"></i>
+      <div class="fw-bold fs-5 mt-1">{{ value }}</div>
+      <div class="small text-muted">{{ label }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Weather Alert Form -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-warning bg-opacity-10 border-0">
+    <h6 class="fw-bold mb-0"><i class="bi bi-cloud-lightning-fill text-warning"></i> Broadcast Weather Alert</h6>
+  </div>
+  <div class="card-body">
+    <form method="POST" action="{{ url_for('admin.send_weather_alert') }}" class="row g-2 align-items-end">
+      <div class="col-md-6">
+        <input type="text" name="message" class="form-control" placeholder="Alert message…" required>
+      </div>
+      <div class="col-md-3">
+        <select name="severity" class="form-select">
+          <option value="moderate">Moderate</option>
+          <option value="careful">Careful</option>
+          <option value="dangerous">Dangerous</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <button type="submit" class="btn btn-warning w-100"><i class="bi bi-send"></i> Broadcast</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Recent bookings -->
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0">Recent Bookings</h6>
+        <a href="{{ url_for('bookings.history') }}" class="btn btn-sm btn-outline-secondary">View All</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr><th>Ref</th><th>Customer</th><th>Type</th><th>Status</th><th>Date</th></tr>
+          </thead>
+          <tbody>
+            {% for b in recent_bookings %}
+            <tr>
+              <td><code>{{ b.reference }}</code></td>
+              <td>{{ b.customer.full_name if b.customer else '—' }}</td>
+              <td><span class="badge bg-{{ 'primary' if b.booking_type == 'ride' else 'success' }}-subtle text-{{ 'primary' if b.booking_type == 'ride' else 'success' }}">{{ b.booking_type }}</span></td>
+              <td>
+                {% set sc = {'pending': 'secondary', 'driver_assigned': 'info', 'active': 'success', 'completed': 'primary', 'cancelled': 'danger'} %}
+                <span class="badge bg-{{ sc.get(b.status,'secondary') }}">{{ b.status.replace('_',' ').title() }}</span>
+              </td>
+              <td>{{ b.created_at.strftime('%d %b %H:%M') }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pending appeals -->
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0"><i class="bi bi-chat-square-text-fill text-danger"></i> Pending Appeals</h6>
+        <a href="{{ url_for('admin.appeals') }}" class="btn btn-sm btn-outline-secondary">View All</a>
+      </div>
+      <div class="card-body p-0">
+        {% if pending_appeals %}
+        <div class="list-group list-group-flush">
+          {% for appeal in pending_appeals %}
+          <div class="list-group-item px-3 py-3">
+            <div class="d-flex justify-content-between">
+              <strong class="small">{{ appeal.user.full_name if appeal.user else '—' }}</strong>
+              <span class="badge bg-danger">Pending</span>
+            </div>
+            <p class="small text-muted mb-1 mt-1">{{ appeal.subject }}</p>
+            <a href="{{ url_for('admin.appeals') }}" class="btn btn-xs btn-outline-primary btn-sm py-0 px-2">Review</a>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-muted small">No pending appeals</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

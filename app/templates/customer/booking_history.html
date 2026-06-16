@@ -1,0 +1,87 @@
+{% extends "shared/base.html" %}
+{% block title %}Booking History{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+  <h4 class="fw-bold mb-0"><i class="bi bi-clock-history text-primary"></i> Booking History</h4>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('bookings.new_booking') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> New Ride</a>
+    <a href="{{ url_for('delivery.new_delivery') }}" class="btn btn-outline-success btn-sm"><i class="bi bi-box-seam"></i> New Delivery</a>
+  </div>
+</div>
+
+{% if bookings %}
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Reference</th>
+          <th>Type</th>
+          <th>Pickup</th>
+          <th>Drop-off</th>
+          <th>Status</th>
+          <th>Paid</th>
+          <th>Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in bookings %}
+        <tr>
+          <td><code class="small">{{ b.reference }}</code></td>
+          <td>
+            {% if b.booking_type == 'ride' %}
+            <span class="badge bg-primary-subtle text-primary"><i class="bi bi-car-front"></i> Ride</span>
+            {% else %}
+            <span class="badge bg-success-subtle text-success"><i class="bi bi-box-seam"></i> Delivery</span>
+            {% endif %}
+          </td>
+          <td class="small text-muted" style="max-width:160px;">
+            <span class="d-block text-truncate" title="{{ b.pickup_address }}">{{ b.pickup_address }}</span>
+          </td>
+          <td class="small text-muted" style="max-width:160px;">
+            <span class="d-block text-truncate" title="{{ b.dropoff_address }}">{{ b.dropoff_address }}</span>
+          </td>
+          <td>
+            {% set sc = {'pending': 'secondary', 'driver_assigned': 'info', 'active': 'success', 'completed': 'primary', 'cancelled': 'danger'} %}
+            <span class="badge bg-{{ sc.get(b.status, 'secondary') }}">{{ b.status.replace('_', ' ').title() }}</span>
+          </td>
+          <td>
+            {% if b.is_paid %}
+            <i class="bi bi-check-circle-fill text-success"></i>
+            {% else %}
+            <i class="bi bi-x-circle-fill text-danger"></i>
+            {% endif %}
+          </td>
+          <td class="small">{{ b.created_at.strftime('%d %b %Y') }}</td>
+          <td>
+            <div class="d-flex gap-1">
+              <a href="{{ url_for('bookings.detail', booking_id=b.id) }}" class="btn btn-sm btn-outline-secondary py-0">View</a>
+              {% if b.status == 'active' %}
+              <a href="{{ url_for('tracking.live_map', booking_id=b.id) }}" class="btn btn-sm btn-success py-0">Track</a>
+              {% endif %}
+              {% if b.status == 'completed' and not b.is_paid %}
+              <a href="{{ url_for('payments.checkout', booking_id=b.id) }}" class="btn btn-sm btn-warning py-0">Pay</a>
+              {% endif %}
+              {% if b.status == 'completed' %}
+              <a href="{{ url_for('reviews.submit_review', booking_id=b.id) }}" class="btn btn-sm btn-outline-primary py-0">Review</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card border-0 shadow-sm">
+  <div class="card-body text-center py-6 py-5">
+    <i class="bi bi-calendar-x display-3 text-muted d-block mb-3"></i>
+    <h5 class="text-muted">No bookings yet</h5>
+    <p class="text-muted small">Start your first ride or delivery to see it here.</p>
+    <a href="{{ url_for('bookings.new_booking') }}" class="btn btn-primary">Book a Ride</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

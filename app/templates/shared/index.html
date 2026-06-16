@@ -1,0 +1,65 @@
+{% extends "shared/base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block content %}
+<!-- Hero -->
+<div class="ql-hero text-white py-5 mb-5">
+  <div class="container text-center py-4">
+    <h1 class="display-4 fw-bold"><i class="bi bi-lightning-fill text-warning"></i> QuickLyft</h1>
+    <p class="lead mb-4">Jamaica's Smart Transport &amp; Delivery Platform</p>
+    <p class="mb-5 text-white-50">Book rides, schedule deliveries, track vehicles in real time &mdash; all in one place.</p>
+    <div class="d-flex justify-content-center gap-3 flex-wrap">
+      <a href="{{ url_for('auth.register') }}" class="btn btn-warning btn-lg px-5 fw-bold">Get Started Free</a>
+      <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-lg px-5">Sign In</a>
+    </div>
+  </div>
+</div>
+
+<!-- Features -->
+<div class="container mb-5">
+  <h2 class="text-center fw-bold mb-4">Everything you need to move</h2>
+  <div class="row g-4 text-center">
+    <div class="col-md-4">
+      <div class="card h-100 border-0 shadow-sm p-4 ql-feature-card">
+        <i class="bi bi-car-front-fill display-4 text-primary mb-3"></i>
+        <h5 class="fw-bold">Ride Hailing</h5>
+        <p class="text-muted">Book on-demand or advance rides. Choose UberX, UberXL, Comfort, or standard taxi.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100 border-0 shadow-sm p-4 ql-feature-card">
+        <i class="bi bi-box-seam-fill display-4 text-success mb-3"></i>
+        <h5 class="fw-bold">Delivery</h5>
+        <p class="text-muted">Ship packages across Jamaica with real-time tracking and proof of delivery.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100 border-0 shadow-sm p-4 ql-feature-card">
+        <i class="bi bi-map-fill display-4 text-warning mb-3"></i>
+        <h5 class="fw-bold">Smart Routing</h5>
+        <p class="text-muted">Multi-leg trip planning, shortest path analysis, and lowest fare routes (Premium).</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100 border-0 shadow-sm p-4 ql-feature-card">
+        <i class="bi bi-shield-fill-check display-4 text-danger mb-3"></i>
+        <h5 class="fw-bold">Safety First</h5>
+        <p class="text-muted">Emergency "Find Me" button shares your location with contacts and authorities instantly.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100 border-0 shadow-sm p-4 ql-feature-card">
+        <i class="bi bi-credit-card-fill display-4 text-info mb-3"></i>
+        <h5 class="fw-bold">Flexible Payments</h5>
+        <p class="text-muted">Cash, card, or loyalty points. Dynamic pricing ensures fairness.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100 border-0 shadow-sm p-4 ql-feature-card">
+        <i class="bi bi-star-fill display-4 text-warning mb-3"></i>
+        <h5 class="fw-bold">Premium Benefits</h5>
+        <p class="text-muted">Advanced routing, priority matching, passenger load data, and two-way reviews.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

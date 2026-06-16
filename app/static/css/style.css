@@ -1,0 +1,138 @@
+/* QuickLyft — Main Stylesheet */
+:root {
+  --ql-navy: #0d1b2a;
+  --ql-blue: #1e3a5f;
+  --ql-accent: #f9a825;
+  --ql-green: #2e7d32;
+  --ql-light-bg: #f4f6fb;
+}
+
+body {
+  background-color: var(--ql-light-bg);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Navbar */
+.ql-navbar {
+  background: linear-gradient(135deg, var(--ql-navy) 0%, var(--ql-blue) 100%);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+}
+.ql-navbar .nav-link { color: rgba(255,255,255,0.85) !important; transition: color 0.2s; }
+.ql-navbar .nav-link:hover { color: var(--ql-accent) !important; }
+
+/* Hero */
+.ql-hero {
+  background: linear-gradient(135deg, var(--ql-navy) 0%, #1565c0 100%);
+  margin: -16px -16px 0;
+  padding: 0 16px;
+}
+
+/* Cards */
+.ql-feature-card {
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.ql-feature-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12) !important;
+}
+
+/* Avatar */
+.avatar-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ql-accent);
+  color: var(--ql-navy);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+/* Footer */
+.ql-footer {
+  background-color: #fff;
+  border-top: 1px solid #e9ecef;
+  margin-top: auto;
+}
+
+/* Map pins */
+.ql-map-pin, .ql-terminal-pin, .ql-user-pin {
+  background: var(--ql-blue);
+  color: #fff;
+  padding: 4px 8px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+.ql-map-pin.pickup { background: #2e7d32; }
+.ql-map-pin.dropoff { background: #c62828; }
+.ql-map-pin.driver { background: #1565c0; }
+.ql-terminal-pin { background: #4a148c; }
+.ql-user-pin { background: #e65100; }
+
+/* Tables */
+.table { font-size: 0.875rem; }
+
+/* Badges */
+.badge { font-size: 0.75em; }
+
+/* Buttons */
+.btn { border-radius: 8px; }
+.btn-primary { background-color: var(--ql-blue); border-color: var(--ql-blue); }
+.btn-primary:hover { background-color: var(--ql-navy); border-color: var(--ql-navy); }
+
+/* Status indicators */
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.status-dot.available { background: #2e7d32; }
+.status-dot.offline { background: #757575; }
+.status-dot.enroute { background: #1565c0; }
+.status-dot.reserved { background: #f57f17; }
+.status-dot.delayed { background: #e65100; }
+.status-dot.out_of_service { background: #c62828; }
+
+/* Notification badge animation */
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+.badge.bg-danger { animation: pulse 2s infinite; }
+
+/* Cards */
+.card { border-radius: 12px; }
+.card-header { border-radius: 12px 12px 0 0 !important; }
+
+/* Forms */
+.form-control, .form-select { border-radius: 8px; }
+.input-group-text { background: #f8f9fa; }
+
+/* Sidebar accent line */
+.ql-sidebar-accent { border-left: 4px solid var(--ql-accent); }
+
+/* Loading spinner overlay */
+.ql-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(255,255,255,0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+/* Responsive map containers */
+@media (max-width: 768px) {
+  #bookingMap, #liveMap, #terminalMap { height: 300px !important; }
+}

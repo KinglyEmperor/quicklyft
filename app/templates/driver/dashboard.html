@@ -1,0 +1,140 @@
+{% extends "shared/base.html" %}
+{% block title %}Driver Hub{% endblock %}
+{% block content %}
+<div class="row mt-4 mb-3 align-items-center">
+  <div class="col">
+    <h4 class="fw-bold mb-0">Driver Hub — {{ current_user.full_name }}
+      {% if current_user.is_premium %}<span class="badge bg-warning text-dark ms-2">Premium</span>{% endif %}
+    </h4>
+    <p class="text-muted small mb-0">
+      <i class="bi bi-star-fill text-warning"></i> {{ current_user.average_rating }} avg rating
+    </p>
+  </div>
+  {% if vehicle %}
+  <div class="col-auto">
+    <span class="badge fs-6 {% if vehicle.status == 'available' %}bg-success{% elif vehicle.status == 'offline' %}bg-secondary{% elif vehicle.status == 'out_of_service' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+      <i class="bi bi-circle-fill"></i> {{ vehicle.status.replace('_',' ').title() }}
+    </span>
+  </div>
+  {% endif %}
+</div>
+
+{% if not vehicle %}
+<div class="alert alert-warning">
+  <i class="bi bi-exclamation-triangle-fill"></i>
+  You have no vehicle registered. <a href="{{ url_for('drivers.register_vehicle') }}" class="alert-link">Register your vehicle</a> to start accepting trips.
+</div>
+{% else %}
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm text-center py-3">
+      <i class="bi bi-check-circle-fill text-success fs-3"></i>
+      <div class="fw-bold fs-5 mt-1">{{ completed_today }}</div>
+      <div class="small text-muted">Completed Today</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm text-center py-3">
+      <i class="bi bi-star-fill text-warning fs-3"></i>
+      <div class="fw-bold fs-5 mt-1">{{ current_user.average_rating }}</div>
+      <div class="small text-muted">Your Rating</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm text-center py-3">
+      <i class="bi bi-car-front-fill text-primary fs-3"></i>
+      <div class="fw-bold fs-5 mt-1">{{ vehicle.license_plate }}</div>
+      <div class="small text-muted">{{ vehicle.make }} {{ vehicle.model }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm text-center py-3 {% if not vehicle.is_verified %}border-warning{% endif %}">
+      <i class="bi bi-shield-{{ 'fill-check text-success' if vehicle.is_verified else 'exclamation text-warning' }} fs-3"></i>
+      <div class="fw-bold fs-5 mt-1">{{ 'Verified' if vehicle.is_verified else 'Pending' }}</div>
+      <div class="small text-muted">Vehicle Status</div>
+    </div>
+  </div>
+</div>
+
+<!-- Update vehicle status -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <h6 class="fw-bold mb-3">Update Vehicle Status</h6>
+    <form method="POST" action="{{ url_for('drivers.update_vehicle_status') }}" class="d-flex gap-2 flex-wrap">
+      {% for status, label, color in [('available','Go Online','success'),('offline','Go Offline','secondary'),('delayed','Mark Delayed','warning'),('out_of_service','Out of Service','danger')] %}
+      <button type="submit" name="status" value="{{ status }}" class="btn btn-{{ color }} btn-sm">{{ label }}</button>
+      {% endfor %}
+    </form>
+  </div>
+</div>
+
+<!-- Active trip -->
+{% if active_booking %}
+<div class="alert alert-success mb-4">
+  <div class="d-flex align-items-center gap-3">
+    <i class="bi bi-geo-alt-fill fs-2"></i>
+    <div class="flex-grow-1">
+      <strong>{{ active_booking.status.replace('_',' ').title() }} — {{ active_booking.reference }}</strong><br>
+      <small>{{ active_booking.pickup_address }} → {{ active_booking.dropoff_address }}</small>
+    </div>
+    <div class="d-flex gap-2">
+      {% if active_booking.status == 'driver_assigned' %}
+      <form method="POST" action="{{ url_for('drivers.start_ride', booking_id=active_booking.id) }}">
+        <button class="btn btn-success btn-sm"><i class="bi bi-play-fill"></i> Start Ride</button>
+      </form>
+      {% elif active_booking.status == 'active' %}
+      <form method="POST" action="{{ url_for('drivers.complete_ride', booking_id=active_booking.id) }}">
+        <button class="btn btn-primary btn-sm"><i class="bi bi-check-lg"></i> Complete</button>
+      </form>
+      {% endif %}
+      <a href="{{ url_for('drivers.trip_detail', booking_id=active_booking.id) }}" class="btn btn-outline-light btn-sm">Details</a>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Available trip requests -->
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white border-0">
+    <h6 class="fw-bold mb-0">
+      Available Trip Requests
+      {% if current_user.is_premium %}<span class="badge bg-warning text-dark ms-2">Priority View</span>{% endif %}
+    </h6>
+  </div>
+  <div class="card-body p-0">
+    {% if pending_requests %}
+    <div class="list-group list-group-flush">
+      {% for req in pending_requests %}
+      <div class="list-group-item px-4 py-3">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <code class="small">{{ req.reference }}</code>
+            <span class="badge bg-{{ 'primary' if req.booking_type == 'ride' else 'success' }} ms-2">{{ req.booking_type }}</span><br>
+            <small class="text-muted"><i class="bi bi-geo-alt"></i> {{ req.pickup_address }}</small><br>
+            <small class="text-muted"><i class="bi bi-flag"></i> {{ req.dropoff_address }}</small>
+            {% if current_user.is_premium and req.customer %}
+            <div class="mt-1">
+              <span class="badge bg-light text-dark border">
+                <i class="bi bi-star-fill text-warning"></i> {{ req.customer.average_rating }} rating
+              </span>
+            </div>
+            {% endif %}
+          </div>
+          <form method="POST" action="{{ url_for('drivers.accept_booking', booking_id=req.id) }}">
+            <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-check-lg"></i> Accept</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-clock fs-1 d-block mb-2"></i>
+      No pending requests at the moment.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

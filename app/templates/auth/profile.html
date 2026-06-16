@@ -1,0 +1,73 @@
+{% extends "shared/base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-4">
+  <div class="col-md-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+        <div class="d-flex align-items-center gap-3 mb-4">
+          <div class="avatar-circle" style="width:60px;height:60px;font-size:22px;">{{ current_user.first_name[0] }}{{ current_user.last_name[0] }}</div>
+          <div>
+            <h5 class="fw-bold mb-0">{{ current_user.full_name }}</h5>
+            <div class="small text-muted">{{ current_user.email }}</div>
+            <div class="d-flex gap-1 mt-1">
+              <span class="badge bg-primary">{{ current_user.role }}</span>
+              {% if current_user.is_premium %}<span class="badge bg-warning text-dark">Premium</span>{% endif %}
+            </div>
+          </div>
+        </div>
+        <form method="POST" action="{{ url_for('auth.profile') }}">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">First Name</label>
+              <input type="text" name="first_name" class="form-control" value="{{ current_user.first_name }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Last Name</label>
+              <input type="text" name="last_name" class="form-control" value="{{ current_user.last_name }}" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Phone</label>
+              <input type="tel" name="phone" class="form-control" value="{{ current_user.phone or '' }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Emergency Contact Name</label>
+              <input type="text" name="emergency_contact_name" class="form-control" value="{{ current_user.emergency_contact_name or '' }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Emergency Contact Phone</label>
+              <input type="tel" name="emergency_contact_phone" class="form-control" value="{{ current_user.emergency_contact_phone or '' }}">
+            </div>
+            <div class="col-12 d-flex gap-2">
+              <button type="submit" class="btn btn-primary fw-bold">Save Changes</button>
+              {% if not current_user.is_premium %}
+              <a href="{{ url_for('auth.upgrade_to_premium') }}" class="btn btn-warning"><i class="bi bi-star"></i> Go Premium</a>
+              {% endif %}
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+    <div class="row g-3 mt-1">
+      <div class="col-4">
+        <div class="card border-0 shadow-sm text-center py-3">
+          <div class="fw-bold">{{ current_user.average_rating }}</div>
+          <div class="small text-muted">⭐ Rating</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="card border-0 shadow-sm text-center py-3">
+          <div class="fw-bold">{{ current_user.loyalty_points }}</div>
+          <div class="small text-muted">🎁 Points</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="card border-0 shadow-sm text-center py-3">
+          <div class="fw-bold">{{ current_user.status.title() }}</div>
+          <div class="small text-muted">Account Status</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

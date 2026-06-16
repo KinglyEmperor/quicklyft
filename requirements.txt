@@ -1,0 +1,38 @@
+# QuickLyft — Python Dependencies
+# Install: pip install -r requirements.txt
+
+# Web framework
+Flask==3.0.3
+Werkzeug==3.0.3
+
+# Database
+Flask-SQLAlchemy==3.1.1
+SQLAlchemy==2.0.31
+Flask-Migrate==4.0.7
+alembic==1.13.2
+
+# Authentication
+Flask-Login==0.6.3
+Flask-JWT-Extended==4.6.0
+
+# Real-time
+Flask-SocketIO==5.3.6
+python-socketio==5.11.3
+python-engineio==4.9.1
+bidict==0.23.1
+
+# Payments
+stripe==10.3.0
+
+# Environment
+python-dotenv==1.0.1
+
+# Utilities
+Jinja2==3.1.4
+click==8.1.7
+itsdangerous==2.2.0
+
+# Production server (optional)
+gunicorn==22.0.0
+gevent==24.2.1
+gevent-websocket==0.10.1

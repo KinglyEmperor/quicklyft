@@ -1,0 +1,79 @@
+{% extends "shared/base.html" %}
+{% block title %}Find Terminal{% endblock %}
+{% block content %}
+<div class="row mt-4">
+  <div class="col-lg-4">
+    <h4 class="fw-bold mb-3"><i class="bi bi-geo-alt-fill text-primary"></i> Find Terminal Near Me</h4>
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body">
+        <button id="locateBtn" class="btn btn-primary w-100 mb-3" onclick="findNearMe()">
+          <i class="bi bi-crosshair"></i> Use My Location
+        </button>
+        <div class="mb-2">
+          <label class="form-label small">Search radius (km)</label>
+          <input type="range" class="form-range" id="radius" min="1" max="20" value="5" oninput="document.getElementById('radiusVal').textContent=this.value">
+          <span class="small text-muted">Radius: <span id="radiusVal">5</span> km</span>
+        </div>
+      </div>
+    </div>
+    <div id="terminalList" class="card border-0 shadow-sm">
+      <div class="card-body text-center text-muted py-4">
+        <i class="bi bi-geo-alt fs-1 d-block mb-2"></i>
+        Click "Use My Location" to find nearby terminals.
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8 mt-3 mt-lg-0">
+    <div id="terminalMap" style="height:540px; border-radius:12px;" class="shadow-sm"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const map = L.map('terminalMap').setView([17.9714, -76.7936], 12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'© OSM'}).addTo(map);
+let markers = [], userMarker = null;
+
+const typeIcons = {bus_stop:'🚌', taxi_rank:'🚖', park:'🅿️', jutc_terminal:'🚍'};
+
+function findNearMe() {
+  navigator.geolocation.getCurrentPosition(pos => {
+    const {latitude: lat, longitude: lng} = pos.coords;
+    if (userMarker) userMarker.remove();
+    userMarker = L.marker([lat, lng], {
+      icon: L.divIcon({className:'', html:'<div class="ql-user-pin">👤 You</div>'})
+    }).addTo(map).bindPopup('Your Location').openPopup();
+    map.setView([lat, lng], 13);
+    const radius = document.getElementById('radius').value;
+    fetch(`/routing/api/terminals/nearby?lat=${lat}&lng=${lng}&radius=${radius}`)
+      .then(r => r.json())
+      .then(data => {
+        markers.forEach(m => m.remove());
+        markers = [];
+        const list = document.getElementById('terminalList');
+        if (data.terminals.length === 0) {
+          list.innerHTML = '<div class="card-body text-muted text-center">No terminals found within ' + radius + ' km.</div>';
+          return;
+        }
+        let html = '<div class="list-group list-group-flush">';
+        data.terminals.forEach(t => {
+          const icon = typeIcons[t.terminal_type] || '📍';
+          const m = L.marker([t.lat, t.lng], {
+            icon: L.divIcon({className:'', html:`<div class="ql-terminal-pin">${icon}</div>`})
+          }).addTo(map).bindPopup(`<strong>${t.name}</strong><br>${t.address}<br>${t.distance_km} km away`);
+          markers.push(m);
+          html += `<div class="list-group-item px-3 py-2">
+            <div class="d-flex justify-content-between">
+              <strong class="small">${icon} ${t.name}</strong>
+              <span class="badge bg-secondary">${t.distance_km} km</span>
+            </div>
+            <div class="small text-muted">${t.terminal_type.replace('_',' ').toUpperCase()} • ${t.walking_minutes} min walk</div>
+          </div>`;
+        });
+        html += '</div>';
+        list.innerHTML = html;
+      });
+  }, () => alert('Location access denied. Please enable GPS.'));
+}
+</script>
+{% endblock %}

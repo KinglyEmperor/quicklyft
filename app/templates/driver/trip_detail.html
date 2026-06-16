@@ -1,0 +1,64 @@
+{% extends "shared/base.html" %}
+{% block title %}Trip — {{ booking.reference }}{% endblock %}
+{% block content %}
+<div class="row mt-4">
+  <div class="col-md-6">
+    <div class="d-flex align-items-center gap-3 mb-3">
+      <a href="{{ url_for('drivers.dashboard') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i></a>
+      <h4 class="fw-bold mb-0">Trip <code>{{ booking.reference }}</code></h4>
+    </div>
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body">
+        <h6 class="fw-bold text-muted small text-uppercase mb-3">Passenger</h6>
+        {% if booking.customer %}
+        <div class="d-flex align-items-center gap-3">
+          <div class="avatar-circle" style="width:48px;height:48px;font-size:18px;">{{ booking.customer.first_name[0] }}{{ booking.customer.last_name[0] }}</div>
+          <div>
+            <div class="fw-bold">{{ booking.customer.full_name }}</div>
+            <div class="small text-muted"><i class="bi bi-star-fill text-warning"></i> {{ booking.customer.average_rating }} rating</div>
+            <div class="small text-muted"><i class="bi bi-telephone"></i> {{ booking.customer.phone or 'No phone on file' }}</div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body">
+        <h6 class="fw-bold text-muted small text-uppercase mb-3">Route</h6>
+        <p class="mb-1"><i class="bi bi-geo-alt-fill text-success"></i> <strong>Pickup:</strong> {{ booking.pickup_address }}</p>
+        <p class="mb-0"><i class="bi bi-geo-fill text-danger"></i> <strong>Drop-off:</strong> {{ booking.dropoff_address }}</p>
+        {% if booking.route %}
+        <div class="mt-2 small text-muted">{{ booking.route.distance_km }} km &bull; ~{{ booking.route.duration_minutes|int }} min</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="d-grid gap-2">
+      {% if booking.status == 'driver_assigned' %}
+      <form method="POST" action="{{ url_for('drivers.start_ride', booking_id=booking.id) }}">
+        <button class="btn btn-success w-100 fw-bold"><i class="bi bi-play-fill"></i> Start Ride</button>
+      </form>
+      {% elif booking.status == 'active' %}
+      <form method="POST" action="{{ url_for('drivers.complete_ride', booking_id=booking.id) }}">
+        <button class="btn btn-primary w-100 fw-bold"><i class="bi bi-check-lg"></i> Complete Trip</button>
+      </form>
+      {% endif %}
+      {% if booking.booking_type == 'delivery' and booking.status == 'active' %}
+      <form method="POST" action="{{ url_for('delivery.confirm_delivery', booking_id=booking.id) }}">
+        <button class="btn btn-success w-100"><i class="bi bi-box-seam"></i> Confirm Delivery</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-md-6 mt-3 mt-md-0">
+    <div id="tripMap" style="height:400px;border-radius:12px;" class="shadow-sm"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const map = L.map('tripMap').setView([{{ booking.pickup_lat }},{{ booking.pickup_lng }}], 13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM'}).addTo(map);
+L.marker([{{ booking.pickup_lat }},{{ booking.pickup_lng }}]).addTo(map).bindPopup('Pickup');
+L.marker([{{ booking.dropoff_lat }},{{ booking.dropoff_lng }}]).addTo(map).bindPopup('Drop-off');
+</script>
+{% endblock %}

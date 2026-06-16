@@ -1,0 +1,56 @@
+{% extends "shared/base.html" %}
+{% block title %}Receipt{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-4">
+  <div class="col-md-7 col-lg-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-5">
+        <div class="text-center mb-4">
+          <i class="bi bi-check-circle-fill text-success display-4"></i>
+          <h4 class="fw-bold mt-2">Payment Successful</h4>
+          <p class="text-muted small">{{ receipt.receipt_number }}</p>
+        </div>
+        <hr>
+        <dl class="row small">
+          <dt class="col-5 text-muted">Booking Ref</dt>
+          <dd class="col-7"><code>{{ receipt.booking_reference }}</code></dd>
+          <dt class="col-5 text-muted">Customer</dt>
+          <dd class="col-7">{{ receipt.customer }}</dd>
+          <dt class="col-5 text-muted">Driver</dt>
+          <dd class="col-7">{{ receipt.driver }}</dd>
+          <dt class="col-5 text-muted">From</dt>
+          <dd class="col-7">{{ receipt.route.from }}</dd>
+          <dt class="col-5 text-muted">To</dt>
+          <dd class="col-7">{{ receipt.route.to }}</dd>
+        </dl>
+        <hr>
+        <dl class="row small">
+          <dt class="col-7 text-muted">Base Fare</dt>
+          <dd class="col-5">JMD {{ '{:,.2f}'.format(receipt.breakdown.base_fare) }}</dd>
+          <dt class="col-7 text-muted">Service Fee</dt>
+          <dd class="col-5">JMD {{ '{:,.2f}'.format(receipt.breakdown.service_fee) }}</dd>
+          {% if receipt.breakdown.discount > 0 %}
+          <dt class="col-7 text-muted">Discount</dt>
+          <dd class="col-5 text-success">–JMD {{ '{:,.2f}'.format(receipt.breakdown.discount) }}</dd>
+          {% endif %}
+          <dt class="col-7 fw-bold">Total</dt>
+          <dd class="col-5 fw-bold text-primary">JMD {{ '{:,.2f}'.format(receipt.breakdown.total) }}</dd>
+        </dl>
+        <hr>
+        <div class="row small text-muted">
+          <div class="col-7">Payment Method</div>
+          <div class="col-5">{{ receipt.payment_method.replace('_',' ').title() }}</div>
+          <div class="col-7">Loyalty Points Earned</div>
+          <div class="col-5 text-success">+{{ receipt.loyalty_points_earned }} pts</div>
+          <div class="col-7">Paid At</div>
+          <div class="col-5">{{ receipt.paid_at[:16].replace('T',' ') if receipt.paid_at else '—' }}</div>
+        </div>
+        <div class="d-grid gap-2 mt-4">
+          <a href="{{ url_for('bookings.detail', booking_id=booking.id) }}" class="btn btn-outline-primary">View Booking</a>
+          <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary">Back to Dashboard</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
